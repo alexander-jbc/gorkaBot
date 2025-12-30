@@ -13,10 +13,10 @@ from aiogram.types import (
 from aiogram.fsm.state import StatesGroup, State
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.storage.memory import MemoryStorage
+from aiogram.types import BotCommandScopeAllPrivateChats
 
 from config import (
     BOT_TOKEN,
-    SOURCE_CHAT_ID,
     TARGET_CHAT_ID,
     TARGET_TOPIC_ID,
     TIMEZONE,
@@ -97,14 +97,23 @@ def minutes_keyboard(prefix: str):
 # ================= COMMANDS =================
 @dp.message(Command("start"))
 async def cmd_start(message: Message):
+    if message.chat.type != "private":
+        return
+
     await message.answer(
-        "Привет! Я бот дежурств 👋",
+        "Привет! Я бот дежурств 👋\n\n"
+        "Ты можешь:\n"
+        "• нажать «➕ Добавить дежурство»\n"
+        "• или написать сообщение в формате «буду …»",
         reply_markup=add_button(),
     )
 
 
 @dp.message(Command("add"))
 async def cmd_add(message: Message, state: FSMContext):
+    if message.chat.type != "private":
+        return
+
     await message.answer("📅 Выбери дату дежурства:", reply_markup=date_keyboard())
     await state.set_state(DutyForm.choosing_date)
 
@@ -125,7 +134,9 @@ async def choose_date(call: CallbackQuery, state: FSMContext):
 
     chosen_date = date.fromisoformat(call.data.split("_")[1])
     await state.update_data(date=chosen_date)
-    await call.message.edit_text("⏰ Выбери час начала:", reply_markup=hours_keyboard("start"))
+    await call.message.edit_text(
+        "⏰ Выбери час начала:", reply_markup=hours_keyboard("start")
+    )
     await state.set_state(DutyForm.choosing_start_hour)
 
 
@@ -136,9 +147,10 @@ async def choose_start_hour(call: CallbackQuery, state: FSMContext):
         await call.message.edit_text("❌ Отменено")
         return
 
-    hour = int(call.data.split("_")[1])
-    await state.update_data(start_hour=hour)
-    await call.message.edit_text("⏰ Выбери минуты начала:", reply_markup=minutes_keyboard("start"))
+    await state.update_data(start_hour=int(call.data.split("_")[1]))
+    await call.message.edit_text(
+        "⏰ Выбери минуты начала:", reply_markup=minutes_keyboard("start")
+    )
     await state.set_state(DutyForm.choosing_start_minute)
 
 
@@ -149,9 +161,10 @@ async def choose_start_minute(call: CallbackQuery, state: FSMContext):
         await call.message.edit_text("❌ Отменено")
         return
 
-    minute = int(call.data.split("_")[1])
-    await state.update_data(start_minute=minute)
-    await call.message.edit_text("⏰ Выбери час окончания:", reply_markup=hours_keyboard("end"))
+    await state.update_data(start_minute=int(call.data.split("_")[1]))
+    await call.message.edit_text(
+        "⏰ Выбери час окончания:", reply_markup=hours_keyboard("end")
+    )
     await state.set_state(DutyForm.choosing_end_hour)
 
 
@@ -162,9 +175,10 @@ async def choose_end_hour(call: CallbackQuery, state: FSMContext):
         await call.message.edit_text("❌ Отменено")
         return
 
-    hour = int(call.data.split("_")[1])
-    await state.update_data(end_hour=hour)
-    await call.message.edit_text("⏰ Выбери минуты окончания:", reply_markup=minutes_keyboard("end"))
+    await state.update_data(end_hour=int(call.data.split("_")[1]))
+    await call.message.edit_text(
+        "⏰ Выбери минуты окончания:", reply_markup=minutes_keyboard("end")
+    )
     await state.set_state(DutyForm.choosing_end_minute)
 
 
@@ -175,15 +189,14 @@ async def choose_end_minute(call: CallbackQuery, state: FSMContext):
         await call.message.edit_text("❌ Отменено")
         return
 
-    minute = int(call.data.split("_")[1])
-    await state.update_data(end_minute=minute)
-
+    await state.update_data(end_minute=int(call.data.split("_")[1]))
     data = await state.get_data()
+
     await call.message.edit_text(
         "Подтвердить?\n\n"
         f"📅 {data['date']}\n"
         f"⏰ {data['start_hour']}:{data['start_minute']:02d} — "
-        f"{data['end_hour']}:{minute:02d}",
+        f"{data['end_hour']}:{data['end_minute']:02d}",
         reply_markup=InlineKeyboardMarkup(
             inline_keyboard=[
                 [InlineKeyboardButton(text="✅ Да", callback_data="confirm")],
@@ -235,10 +248,10 @@ async def confirm(call: CallbackQuery, state: FSMContext):
     await state.clear()
 
 
-# ================= TEXT PARSER =================
+# ================= TEXT INPUT (PRIVATE ONLY) =================
 @dp.message()
 async def handle_text(message: Message):
-    if message.chat.id != SOURCE_CHAT_ID or not message.text:
+    if message.chat.type != "private" or not message.text:
         return
 
     parsed = parse_message(message.text)
@@ -275,9 +288,10 @@ async def handle_text(message: Message):
 # ================= MAIN =================
 async def main():
     await bot.set_my_commands(
-        [BotCommand(command="add", description="Добавить дежурство")]
+        [BotCommand(command="add", description="Добавить дежурство")],
+        scope=BotCommandScopeAllPrivateChats()
     )
-    print("🤖 Bot started")
+    print("🤖 Bot started (private-only)")
     await dp.start_polling(bot)
 
 
