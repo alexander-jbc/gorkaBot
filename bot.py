@@ -2,7 +2,7 @@ import asyncio
 from aiogram import Bot, Dispatcher
 from aiogram.types import Message
 
-from config import BOT_TOKEN, SOURCE_CHAT_ID, TARGET_CHAT_ID, TIMEZONE
+from config import BOT_TOKEN, SOURCE_CHAT_ID, TARGET_CHAT_ID, TIMEZONE, GOOGLE_CALENDAR_ID
 from parser import parse_message
 from calendar_client import create_event
 
@@ -29,7 +29,8 @@ async def handler(message: Message):
         start,
         end,
         username,
-        TIMEZONE
+        TIMEZONE,
+        GOOGLE_CALENDAR_ID
     )
 
     await bot.forward_message(

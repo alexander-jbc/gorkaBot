@@ -1,5 +1,6 @@
 import re
 from datetime import date, timedelta
+from typing import Optional
 
 WORD_TO_HOUR = {
     "часу": 1,
@@ -35,7 +36,8 @@ def parse_date(text: str) -> date:
 
     return date.today()
 
-def parse_hour(token: str) -> int | None:
+def parse_hour(token: str) -> Optional[int]:
+
     token = token.lower().strip()
 
     if ":" in token:
