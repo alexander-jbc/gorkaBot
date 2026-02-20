@@ -218,3 +218,4 @@ __marimo__/
 # tokens
 credentials.json
 token.pickle
+config.py
